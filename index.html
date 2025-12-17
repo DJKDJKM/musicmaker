@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Maker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: white;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .play-btn {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .stop-btn {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+
+        .clear-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .add-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .tempo-control, .steps-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 25px;
+        }
+
+        .tempo-control input, .steps-control select {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        .tempo-control input {
+            width: 70px;
+        }
+
+        .sequencer-wrapper {
+            max-width: 100%;
+            margin: 0 auto 40px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        .sequencer {
+            min-width: max-content;
+        }
+
+        .track {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .track-controls {
+            width: 140px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+            padding-right: 10px;
+        }
+
+        .track-label {
+            font-size: 0.85rem;
+            color: #aaa;
+            min-width: 70px;
+        }
+
+        .remove-track {
+            background: rgba(255, 100, 100, 0.3);
+            border: none;
+            color: #ff6b6b;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .remove-track:hover {
+            background: rgba(255, 100, 100, 0.5);
+        }
+
+        .mute-track, .solo-track {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #888;
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .mute-track.active {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .solo-track.active {
+            background: #feca57;
+            color: #333;
+        }
+
+        .steps {
+            display: flex;
+            gap: 4px;
+        }
+
+        .step {
+            width: 36px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+
+        .step:nth-child(4n+1) {
+            margin-left: 8px;
+        }
+
+        .step:first-child {
+            margin-left: 0;
+        }
+
+        .step:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .step.active {
+            box-shadow: 0 0 10px rgba(240, 147, 251, 0.5);
+        }
+
+        .step.playing {
+            transform: scale(1.15);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
+        }
+
+        /* Different colors for different instrument types */
+        .track[data-type="drums"] .step.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .track[data-type="bass"] .step.active {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .track[data-type="synth"] .step.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .track[data-type="fx"] .step.active {
+            background: linear-gradient(135deg, #feca57 0%, #ff9f43 100%);
+        }
+
+        .add-track-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .add-track-section h3 {
+            color: #888;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+
+        .instrument-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 10px;
+        }
+
+        .instrument-btn {
+            padding: 12px 8px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: white;
+            transition: all 0.2s;
+        }
+
+        .instrument-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .instrument-btn[data-type="drums"] {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .instrument-btn[data-type="bass"] {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .instrument-btn[data-type="synth"] {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .instrument-btn[data-type="fx"] {
+            background: linear-gradient(135deg, #feca57 0%, #ff9f43 100%);
+        }
+
+        .piano {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .piano h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #aaa;
+            font-weight: normal;
+            font-size: 1rem;
+        }
+
+        .keys {
+            display: flex;
+            justify-content: center;
+            position: relative;
+            height: 150px;
+        }
+
+        .white-key {
+            width: 40px;
+            height: 150px;
+            background: linear-gradient(180deg, #fff 0%, #e8e8e8 100%);
+            border: 1px solid #ccc;
+            border-radius: 0 0 6px 6px;
+            cursor: pointer;
+            transition: all 0.1s;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 8px;
+            color: #666;
+            font-size: 0.7rem;
+        }
+
+        .white-key:hover {
+            background: linear-gradient(180deg, #f5f5f5 0%, #ddd 100%);
+        }
+
+        .white-key:active, .white-key.active {
+            background: linear-gradient(180deg, #ddd 0%, #ccc 100%);
+            transform: translateY(2px);
+        }
+
+        .black-key {
+            width: 28px;
+            height: 90px;
+            background: linear-gradient(180deg, #333 0%, #111 100%);
+            border-radius: 0 0 5px 5px;
+            cursor: pointer;
+            position: absolute;
+            z-index: 1;
+            transition: all 0.1s;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 6px;
+            color: #888;
+            font-size: 0.6rem;
+        }
+
+        .black-key:hover {
+            background: linear-gradient(180deg, #444 0%, #222 100%);
+        }
+
+        .black-key:active, .black-key.active {
+            background: linear-gradient(180deg, #222 0%, #000 100%);
+            height: 85px;
+        }
+
+        .instructions {
+            max-width: 700px;
+            margin: 30px auto 0;
+            text-align: center;
+            color: #666;
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+
+        .beat-marker {
+            display: flex;
+            margin-left: 140px;
+            margin-bottom: 5px;
+            gap: 4px;
+        }
+
+        .beat-num {
+            width: 36px;
+            text-align: center;
+            font-size: 0.7rem;
+            color: #555;
+        }
+
+        .beat-num:nth-child(4n+1) {
+            margin-left: 8px;
+            color: #888;
+        }
+
+        .beat-num:first-child {
+            margin-left: 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Music Maker</h1>
+    <p class="subtitle">Create beats and melodies</p>
+
+    <div class="controls">
+        <button class="control-btn play-btn" onclick="togglePlay()">▶ Play</button>
+        <button class="control-btn stop-btn" onclick="stopSequencer()">■ Stop</button>
+        <button class="control-btn clear-btn" onclick="clearAll()">Clear All</button>
+        <div class="tempo-control">
+            <label>BPM:</label>
+            <input type="number" id="tempo" value="120" min="40" max="240" onchange="updateTempo()">
+        </div>
+        <div class="steps-control">
+            <label>Steps:</label>
+            <select id="stepCount" onchange="updateStepCount()">
+                <option value="16">16</option>
+                <option value="32" selected>32</option>
+                <option value="48">48</option>
+                <option value="64">64</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="sequencer-wrapper">
+        <div class="beat-marker" id="beatMarker"></div>
+        <div class="sequencer" id="sequencer"></div>
+
+        <div class="add-track-section">
+            <h3>Add Instruments (click to add track)</h3>
+            <div class="instrument-grid" id="instrumentGrid"></div>
+        </div>
+    </div>
+
+    <div class="piano">
+        <h2>Piano - Use keyboard: A S D F G H J K (white) / W E T Y U (black)</h2>
+        <div class="keys" id="piano-keys"></div>
+    </div>
+
+    <p class="instructions">
+        Click the grid to create patterns. Use M to mute and S to solo tracks.
+        Add instruments from the panel below the grid. Press Play to hear your creation!
+    </p>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let isPlaying = false;
+        let currentStep = 0;
+        let intervalId = null;
+        let tempo = 120;
+        let stepCount = 32;
+
+        // All available instruments
+        const instruments = {
+            // Drums
+            kick: { name: 'Kick', type: 'drums', play: playKick },
+            snare: { name: 'Snare', type: 'drums', play: playSnare },
+            hihat: { name: 'Hi-Hat', type: 'drums', play: playHiHat },
+            openhat: { name: 'Open Hat', type: 'drums', play: playOpenHat },
+            clap: { name: 'Clap', type: 'drums', play: playClap },
+            tom: { name: 'Tom', type: 'drums', play: playTom },
+            tomLow: { name: 'Low Tom', type: 'drums', play: playTomLow },
+            rim: { name: 'Rim', type: 'drums', play: playRim },
+            crash: { name: 'Crash', type: 'drums', play: playCrash },
+            ride: { name: 'Ride', type: 'drums', play: playRide },
+            cowbell: { name: 'Cowbell', type: 'drums', play: playCowbell },
+            shaker: { name: 'Shaker', type: 'drums', play: playShaker },
+
+            // Bass
+            bass1: { name: 'Bass C', type: 'bass', play: () => playBass(65.41) },
+            bass2: { name: 'Bass D', type: 'bass', play: () => playBass(73.42) },
+            bass3: { name: 'Bass E', type: 'bass', play: () => playBass(82.41) },
+            bass4: { name: 'Bass F', type: 'bass', play: () => playBass(87.31) },
+            bass5: { name: 'Bass G', type: 'bass', play: () => playBass(98.00) },
+            bass6: { name: 'Bass A', type: 'bass', play: () => playBass(110.00) },
+
+            // Synths
+            synth1: { name: 'Synth C', type: 'synth', play: () => playSynth(261.63) },
+            synth2: { name: 'Synth D', type: 'synth', play: () => playSynth(293.66) },
+            synth3: { name: 'Synth E', type: 'synth', play: () => playSynth(329.63) },
+            synth4: { name: 'Synth F', type: 'synth', play: () => playSynth(349.23) },
+            synth5: { name: 'Synth G', type: 'synth', play: () => playSynth(392.00) },
+            synth6: { name: 'Synth A', type: 'synth', play: () => playSynth(440.00) },
+
+            // FX
+            laser: { name: 'Laser', type: 'fx', play: playLaser },
+            zap: { name: 'Zap', type: 'fx', play: playZap },
+            blip: { name: 'Blip', type: 'fx', play: playBlip },
+            noise: { name: 'Noise', type: 'fx', play: playNoise },
+            sweep: { name: 'Sweep', type: 'fx', play: playSweep },
+        };
+
+        // Active tracks
+        let tracks = [
+            { id: 'kick', steps: new Array(64).fill(false), muted: false, solo: false },
+            { id: 'snare', steps: new Array(64).fill(false), muted: false, solo: false },
+            { id: 'hihat', steps: new Array(64).fill(false), muted: false, solo: false },
+            { id: 'clap', steps: new Array(64).fill(false), muted: false, solo: false },
+        ];
+
+        function initBeatMarker() {
+            const container = document.getElementById('beatMarker');
+            container.innerHTML = '';
+            for (let i = 0; i < stepCount; i++) {
+                const marker = document.createElement('span');
+                marker.className = 'beat-num';
+                marker.textContent = i + 1;
+                container.appendChild(marker);
+            }
+        }
+
+        function initSequencer() {
+            const container = document.getElementById('sequencer');
+            container.innerHTML = '';
+
+            tracks.forEach((track, trackIndex) => {
+                const instrument = instruments[track.id];
+                const trackEl = document.createElement('div');
+                trackEl.className = 'track';
+                trackEl.dataset.type = instrument.type;
+                trackEl.dataset.trackIndex = trackIndex;
+
+                const controls = document.createElement('div');
+                controls.className = 'track-controls';
+
+                const label = document.createElement('span');
+                label.className = 'track-label';
+                label.textContent = instrument.name;
+
+                const muteBtn = document.createElement('button');
+                muteBtn.className = 'mute-track' + (track.muted ? ' active' : '');
+                muteBtn.textContent = 'M';
+                muteBtn.onclick = () => toggleMute(trackIndex);
+
+                const soloBtn = document.createElement('button');
+                soloBtn.className = 'solo-track' + (track.solo ? ' active' : '');
+                soloBtn.textContent = 'S';
+                soloBtn.onclick = () => toggleSolo(trackIndex);
+
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'remove-track';
+                removeBtn.textContent = '×';
+                removeBtn.onclick = () => removeTrack(trackIndex);
+
+                controls.appendChild(label);
+                controls.appendChild(muteBtn);
+                controls.appendChild(soloBtn);
+                controls.appendChild(removeBtn);
+
+                const stepsEl = document.createElement('div');
+                stepsEl.className = 'steps';
+
+                for (let i = 0; i < stepCount; i++) {
+                    const step = document.createElement('button');
+                    step.className = 'step' + (track.steps[i] ? ' active' : '');
+                    step.dataset.track = trackIndex;
+                    step.dataset.step = i;
+                    step.onclick = () => toggleStep(trackIndex, i, step);
+                    stepsEl.appendChild(step);
+                }
+
+                trackEl.appendChild(controls);
+                trackEl.appendChild(stepsEl);
+                container.appendChild(trackEl);
+            });
+        }
+
+        function initInstrumentGrid() {
+            const container = document.getElementById('instrumentGrid');
+            container.innerHTML = '';
+
+            Object.entries(instruments).forEach(([id, instrument]) => {
+                const btn = document.createElement('button');
+                btn.className = 'instrument-btn';
+                btn.dataset.type = instrument.type;
+                btn.textContent = instrument.name;
+                btn.onclick = () => addTrack(id);
+                container.appendChild(btn);
+            });
+        }
+
+        function addTrack(instrumentId) {
+            tracks.push({
+                id: instrumentId,
+                steps: new Array(64).fill(false),
+                muted: false,
+                solo: false
+            });
+            initSequencer();
+        }
+
+        function removeTrack(trackIndex) {
+            if (tracks.length > 1) {
+                tracks.splice(trackIndex, 1);
+                initSequencer();
+            }
+        }
+
+        function toggleMute(trackIndex) {
+            tracks[trackIndex].muted = !tracks[trackIndex].muted;
+            initSequencer();
+        }
+
+        function toggleSolo(trackIndex) {
+            tracks[trackIndex].solo = !tracks[trackIndex].solo;
+            initSequencer();
+        }
+
+        function toggleStep(trackIndex, step, element) {
+            tracks[trackIndex].steps[step] = !tracks[trackIndex].steps[step];
+            element.classList.toggle('active');
+        }
+
+        function togglePlay() {
+            if (isPlaying) {
+                pauseSequencer();
+            } else {
+                startSequencer();
+            }
+        }
+
+        function startSequencer() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            isPlaying = true;
+            document.querySelector('.play-btn').textContent = '❚❚ Pause';
+            const interval = (60 / tempo) * 1000 / 4;
+            intervalId = setInterval(playStep, interval);
+        }
+
+        function pauseSequencer() {
+            isPlaying = false;
+            document.querySelector('.play-btn').textContent = '▶ Play';
+            clearInterval(intervalId);
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('playing'));
+        }
+
+        function stopSequencer() {
+            pauseSequencer();
+            currentStep = 0;
+        }
+
+        function playStep() {
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('playing'));
+
+            const hasSolo = tracks.some(t => t.solo);
+
+            tracks.forEach((track, trackIndex) => {
+                const stepElement = document.querySelector(`[data-track="${trackIndex}"][data-step="${currentStep}"]`);
+                if (stepElement) {
+                    stepElement.classList.add('playing');
+                }
+
+                const shouldPlay = hasSolo ? track.solo : !track.muted;
+
+                if (track.steps[currentStep] && shouldPlay) {
+                    const instrument = instruments[track.id];
+                    if (instrument && instrument.play) {
+                        instrument.play();
+                    }
+                }
+            });
+
+            currentStep = (currentStep + 1) % stepCount;
+        }
+
+        function updateTempo() {
+            tempo = parseInt(document.getElementById('tempo').value);
+            if (isPlaying) {
+                pauseSequencer();
+                startSequencer();
+            }
+        }
+
+        function updateStepCount() {
+            stepCount = parseInt(document.getElementById('stepCount').value);
+            currentStep = 0;
+            initBeatMarker();
+            initSequencer();
+        }
+
+        function clearAll() {
+            tracks.forEach(track => {
+                track.steps.fill(false);
+            });
+            initSequencer();
+        }
+
+        // ========== SOUND FUNCTIONS ==========
+
+        function playKick() {
+            const time = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(150, time);
+            osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.5);
+            gain.gain.setValueAtTime(1, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.5);
+            osc.start(time);
+            osc.stop(time + 0.5);
+        }
+
+        function playSnare() {
+            const time = audioCtx.currentTime;
+            const noise = audioCtx.createBufferSource();
+            const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.2, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < noiseBuffer.length; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+            noise.buffer = noiseBuffer;
+            const noiseGain = audioCtx.createGain();
+            noise.connect(noiseGain);
+            noiseGain.connect(audioCtx.destination);
+            noiseGain.gain.setValueAtTime(0.5, time);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, time + 0.2);
+            noise.start(time);
+        }
+
+        function playHiHat() {
+            const time = audioCtx.currentTime;
+            const noise = audioCtx.createBufferSource();
+            const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.05, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < noiseBuffer.length; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+            noise.buffer = noiseBuffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 8000;
+            const gain = audioCtx.createGain();
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            gain.gain.setValueAtTime(0.3, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.05);
+            noise.start(time);
+        }
+
+        function playOpenHat() {
+            const time = audioCtx.currentTime;
+            const noise = audioCtx.createBufferSource();
+            const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.3, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < noiseBuffer.length; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+            noise.buffer = noiseBuffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 6000;
+            const gain = audioCtx.createGain();
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            gain.gain.setValueAtTime(0.3, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.3);
+            noise.start(time);
+        }
+
+        function playClap() {
+            const time = audioCtx.currentTime;
+            for (let i = 0; i < 3; i++) {
+                const noise = audioCtx.createBufferSource();
+                const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.02, audioCtx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let j = 0; j < noiseBuffer.length; j++) {
+                    output[j] = Math.random() * 2 - 1;
+                }
+                noise.buffer = noiseBuffer;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 2000;
+                const gain = audioCtx.createGain();
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                gain.gain.setValueAtTime(0.5, time + i * 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.01, time + 0.1 + i * 0.01);
+                noise.start(time + i * 0.01);
+            }
+        }
+
+        function playTom() {
+            const time = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(200, time);
+            osc.frequency.exponentialRampToValueAtTime(50, time + 0.3);
+            gain.gain.setValueAtTime(0.8, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.3);
+            osc.start(time);
+            osc.stop(time + 0.3);
+        }
+
+        function playTomLow() {
+            const time = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(120, time);
+            osc.frequency.exponentialRampToValueAtTime(40, time + 0.4);
+            gain.gain.setValueAtTime(0.8, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.4);
+            osc.start(time);
+            osc.stop(time + 0.4);
+        }
+
+        function playRim() {
+            const time = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            osc.type = 'triangle';
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(800, time);
+            gain.gain.setValueAtTime(0.5, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.05);
+            osc.start(time);
+            osc.stop(time + 0.05);
+        }
+
+        function playCrash() {
+            const time = audioCtx.currentTime;
+            const noise = audioCtx.createBufferSource();
+            const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 1, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < noiseBuffer.length; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+            noise.buffer = noiseBuffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 5000;
+            const gain = audioCtx.createGain();
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            gain.gain.setValueAtTime(0.4, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 1);
+            noise.start(time);
+        }
+
+        function playRide() {
+            const time = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            osc.type = 'triangle';
+            const osc2 = audioCtx.createOscillator();
+            osc2.type = 'sine';
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            osc2.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 350;
+            osc2.frequency.value = 520;
+            gain.gain.setValueAtTime(0.3, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.5);
+            osc.start(time);
+            osc2.start(time);
+            osc.stop(time + 0.5);
+            osc2.stop(time + 0.5);
+        }
+
+        function playCowbell() {
+            const time = audioCtx.currentTime;
+            const osc1 = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc1.connect(gain);
+            osc2.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc1.frequency.value = 560;
+            osc2.frequency.value = 845;
+            gain.gain.setValueAtTime(0.5, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.3);
+            osc1.start(time);
+            osc2.start(time);
+            osc1.stop(time + 0.3);
+            osc2.stop(time + 0.3);
+        }
+
+        function playShaker() {
+            const time = audioCtx.currentTime;
+            const noise = audioCtx.createBufferSource();
+            const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.1, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < noiseBuffer.length; i++) {
+                output[i] = (Math.random() * 2 - 1) * (1 - i / noiseBuffer.length);
+            }
+            noise.buffer = noiseBuffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 3000;
+            const gain = audioCtx.createGain();
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            gain.gain.setValueAtTime(0.2, time);
+            noise.start(time);
+        }
+
+        function playBass(freq) {
+            const time = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sawtooth';
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1000, time);
+            filter.frequency.exponentialRampToValueAtTime(200, time + 0.2);
+            const gain = audioCtx.createGain();
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.5, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.3);
+            osc.start(time);
+            osc.stop(time + 0.3);
+        }
+
+        function playSynth(freq) {
+            const time = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            osc.type = 'square';
+            osc2.type = 'sawtooth';
+            osc2.detune.value = 10;
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            osc2.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = freq;
+            osc2.frequency.value = freq;
+            gain.gain.setValueAtTime(0.2, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.4);
+            osc.start(time);
+            osc2.start(time);
+            osc.stop(time + 0.4);
+            osc2.stop(time + 0.4);
+        }
+
+        function playLaser() {
+            const time = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sawtooth';
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(1500, time);
+            osc.frequency.exponentialRampToValueAtTime(100, time + 0.2);
+            gain.gain.setValueAtTime(0.3, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.2);
+            osc.start(time);
+            osc.stop(time + 0.2);
+        }
+
+        function playZap() {
+            const time = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            osc.type = 'square';
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(800, time);
+            osc.frequency.exponentialRampToValueAtTime(50, time + 0.1);
+            gain.gain.setValueAtTime(0.3, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.1);
+            osc.start(time);
+            osc.stop(time + 0.1);
+        }
+
+        function playBlip() {
+            const time = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(1200, time);
+            gain.gain.setValueAtTime(0.3, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.08);
+            osc.start(time);
+            osc.stop(time + 0.08);
+        }
+
+        function playNoise() {
+            const time = audioCtx.currentTime;
+            const noise = audioCtx.createBufferSource();
+            const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.2, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < noiseBuffer.length; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+            noise.buffer = noiseBuffer;
+            const gain = audioCtx.createGain();
+            noise.connect(gain);
+            gain.connect(audioCtx.destination);
+            gain.gain.setValueAtTime(0.2, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.2);
+            noise.start(time);
+        }
+
+        function playSweep() {
+            const time = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(200, time);
+            osc.frequency.exponentialRampToValueAtTime(2000, time + 0.3);
+            gain.gain.setValueAtTime(0.2, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.3);
+            osc.start(time);
+            osc.stop(time + 0.3);
+        }
+
+        // Piano
+        const pianoNotes = [
+            { note: 'C', freq: 261.63, key: 'a', black: false },
+            { note: 'C#', freq: 277.18, key: 'w', black: true },
+            { note: 'D', freq: 293.66, key: 's', black: false },
+            { note: 'D#', freq: 311.13, key: 'e', black: true },
+            { note: 'E', freq: 329.63, key: 'd', black: false },
+            { note: 'F', freq: 349.23, key: 'f', black: false },
+            { note: 'F#', freq: 369.99, key: 't', black: true },
+            { note: 'G', freq: 392.00, key: 'g', black: false },
+            { note: 'G#', freq: 415.30, key: 'y', black: true },
+            { note: 'A', freq: 440.00, key: 'h', black: false },
+            { note: 'A#', freq: 466.16, key: 'u', black: true },
+            { note: 'B', freq: 493.88, key: 'j', black: false },
+            { note: 'C2', freq: 523.25, key: 'k', black: false }
+        ];
+
+        function initPiano() {
+            const container = document.getElementById('piano-keys');
+            let whiteKeyIndex = 0;
+
+            pianoNotes.forEach((note, i) => {
+                const key = document.createElement('button');
+                key.className = note.black ? 'black-key' : 'white-key';
+                key.dataset.freq = note.freq;
+                key.dataset.key = note.key;
+                key.innerHTML = `${note.note}<span style="font-size:0.6rem;opacity:0.6">${note.key.toUpperCase()}</span>`;
+
+                if (note.black) {
+                    const whiteKeyWidth = 40;
+                    const offset = whiteKeyIndex * whiteKeyWidth - 14;
+                    key.style.left = offset + 'px';
+                } else {
+                    whiteKeyIndex++;
+                }
+
+                key.onmousedown = () => playPianoNote(note.freq, key);
+                key.onmouseup = () => key.classList.remove('active');
+                key.onmouseleave = () => key.classList.remove('active');
+
+                container.appendChild(key);
+            });
+        }
+
+        function playPianoNote(freq, element) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            if (element) element.classList.add('active');
+
+            const time = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.value = freq;
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            gain.gain.setValueAtTime(0.4, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.8);
+
+            osc.start(time);
+            osc.stop(time + 0.8);
+
+            setTimeout(() => {
+                if (element) element.classList.remove('active');
+            }, 150);
+        }
+
+        // Keyboard controls for piano
+        document.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            const pianoNote = pianoNotes.find(n => n.key === key);
+            if (pianoNote) {
+                const keyElement = document.querySelector(`[data-key="${key}"]`);
+                playPianoNote(pianoNote.freq, keyElement);
+            }
+        });
+
+        // Initialize
+        initBeatMarker();
+        initSequencer();
+        initInstrumentGrid();
+        initPiano();
+    </script>
+</body>
+</html>
